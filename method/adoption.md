@@ -2,8 +2,12 @@
 
 ## 1. Configurar sem mudar o processo ainda
 
-Execute o inicializador, preencha nome, repositórios, fontes e comandos. Rode `check` até
+Execute o inicializador, preencha nome, idioma de trabalho (`docs_language`), repositórios,
+papéis (`roles`), aprovações (`policies.approvals`), fontes e comandos. Rode `check` até
 obter `GO`. Nesta fase, apenas torne o projeto legível pelo método.
+
+Projetos no schema v3 executam `cordel.py migrate <projeto>` antes do `check`. Em equipes,
+adicione o `check` ao CI de pull requests (ver [`team-knowledge.md`](team-knowledge.md)).
 
 O inicializador cria `.cordel/`, mas não copia o núcleo do Cordel para o projeto. Versione
 o adaptador, o índice e o conhecimento compartilhado; mantenha `local/` e `generated/`

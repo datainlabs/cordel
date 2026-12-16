@@ -4,14 +4,18 @@
 from __future__ import annotations
 
 import argparse
+import datetime
 import json
 import os
+import re
 import shutil
 import sys
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Optional, Sequence
+from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 
+CORDEL_VERSION = "0.4.0"
+SCHEMA_VERSION = 4
 CONFIG_DIR = ".cordel"
 CONFIG_FILE = "project.json"
 SOURCE_KEYS = (
@@ -31,16 +35,47 @@ AGENT_FILES = {
 MANAGED_BLOCK_START = "<!-- cordel:start -->"
 MANAGED_BLOCK_END = "<!-- cordel:end -->"
 
+# Vocabulário canônico: fonte documental em method/vocabulary.md (ADR-001).
+GATES = ("BLOCKED", "READY_TO_SPECIFY", "READY_TO_IMPLEMENT")
+ARTIFACT_TYPES = ("requirements", "needs", "stories", "specs", "decisions", "analyses")
+ARTIFACT_STATUSES = {
+    "needs": ("open", "accepted", "rejected", "superseded"),
+    "stories": ("draft", "ready", "in-progress", "done", "cancelled", "superseded"),
+    "specs": ("draft", "approved", "superseded"),
+    "decisions": ("proposed", "accepted", "rejected", "superseded"),
+    "analyses": ("active", "closed", "superseded"),
+}
+STORY_STATUSES_REQUIRING_READY_GATE = ("ready", "in-progress", "done")
+APPROVAL_KEYS = ("scope", "ready", "verified")
+DEFAULT_ROLES = ("product", "dev", "qa", "infra")
+DEFAULT_APPROVALS = {"scope": "product", "ready": "dev", "verified": "qa"}
+
+REQUIRED_FRONTMATTER = ("id", "title", "status", "owners", "updated")
+REFERENCE_FIELDS = (
+    "supersedes",
+    "story",
+    "stories",
+    "needs",
+    "requirements",
+    "specs",
+    "decisions",
+)
+NON_ARTIFACT_FILES = ("README.md", "index.md")
+LANGUAGE_TAG = re.compile(r"^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$")
+LEGACY_TEMPLATES = ("necessidade.md", "analise.md")
+
 
 def default_config(project_name: str) -> Dict[str, Any]:
     return {
-        "schema_version": 3,
-        "cordel_version": "0.3.0",
+        "schema_version": SCHEMA_VERSION,
+        "cordel_version": CORDEL_VERSION,
         "project": {
             "name": project_name,
+            "docs_language": "pt-BR",
             "language": "",
             "repositories": [],
         },
+        "roles": {role: [] for role in DEFAULT_ROLES},
         "sources": {
             "requirements": source(".cordel/product/requirements", "product-owner"),
             "asis": source(".cordel/product/context", "service-team"),
@@ -70,6 +105,7 @@ def default_config(project_name: str) -> Dict[str, Any]:
             "ready_requires_gate": True,
             "technical_claims_require_evidence": True,
             "evidence_format": "path:line",
+            "approvals": dict(DEFAULT_APPROVALS),
         },
     }
 
@@ -311,8 +347,15 @@ def check_project(root: Path) -> int:
         print(f"ERRO: {exc}")
         return 1
 
-    if config.get("schema_version") != 3:
-        errors.append("schema_version deve ser 3")
+    if config.get("schema_version") == 3:
+        print(
+            "ERRO: configuração no schema v3; execute "
+            f"'cordel.py migrate {root}' para converter ao schema v{SCHEMA_VERSION}"
+        )
+        print("NO-GO: 1 erro(s), 0 aviso(s)")
+        return 1
+    if config.get("schema_version") != SCHEMA_VERSION:
+        errors.append(f"schema_version deve ser {SCHEMA_VERSION}")
     if not isinstance(config.get("cordel_version"), str) or not config.get(
         "cordel_version", ""
     ).strip():
@@ -321,6 +364,11 @@ def check_project(root: Path) -> int:
     project = require_object(config, "project", errors)
     if not isinstance(project.get("name"), str) or not project.get("name", "").strip():
         errors.append("project.name deve ser preenchido")
+    docs_language = project.get("docs_language")
+    if not isinstance(docs_language, str) or not LANGUAGE_TAG.match(docs_language):
+        errors.append(
+            "project.docs_language deve ser uma tag de idioma BCP 47, como 'pt-BR', 'en' ou 'es'"
+        )
     repositories = project.get("repositories")
     if not isinstance(repositories, list):
         errors.append("project.repositories deve ser uma lista")
@@ -346,6 +394,17 @@ def check_project(root: Path) -> int:
                 continue
             if not resolved.is_dir():
                 errors.append(f"repositório não existe: {repository}")
+
+    roles = require_object(config, "roles", errors)
+    for role, members in roles.items():
+        if not role.strip():
+            errors.append("roles não pode conter papel com nome vazio")
+        elif not isinstance(members, list) or not all(
+            isinstance(member, str) and member.strip() for member in members
+        ):
+            errors.append(f"roles.{role} deve ser uma lista de responsáveis não vazios")
+        elif not members:
+            warnings.append(f"roles.{role} ainda não tem responsáveis")
 
     sources = require_object(config, "sources", errors)
     for key in SOURCE_KEYS:
@@ -399,7 +458,7 @@ def check_project(root: Path) -> int:
             errors.append(f"storage.{key} não existe: {value}")
 
     identifiers = require_object(config, "identifiers", errors)
-    for key in ("requirements", "needs", "stories", "specs", "decisions", "analyses"):
+    for key in ARTIFACT_TYPES:
         value = identifiers.get(key)
         if isinstance(value, str):
             valid = bool(value.strip())
@@ -430,6 +489,27 @@ def check_project(root: Path) -> int:
         "evidence_format", ""
     ).strip():
         errors.append("policies.evidence_format deve ser preenchido")
+    approvals = policies.get("approvals")
+    if not isinstance(approvals, dict):
+        errors.append("policies.approvals deve ser um objeto")
+    else:
+        for key in APPROVAL_KEYS:
+            value = approvals.get(key)
+            approvers = [value] if isinstance(value, str) else value
+            if not isinstance(approvers, list) or not approvers or not all(
+                isinstance(role, str) and role.strip() for role in approvers
+            ):
+                errors.append(f"policies.approvals.{key} deve indicar papel(is) de roles")
+                continue
+            for role in approvers:
+                if role not in roles:
+                    errors.append(
+                        f"policies.approvals.{key} referencia papel inexistente: {role}"
+                    )
+
+    artifact_count = 0
+    if not errors:
+        artifact_count = check_artifacts(root, config, errors, warnings)
 
     for warning in warnings:
         print(f"AVISO: {warning}")
@@ -438,7 +518,239 @@ def check_project(root: Path) -> int:
     if errors:
         print(f"NO-GO: {len(errors)} erro(s), {len(warnings)} aviso(s)")
         return 1
-    print(f"GO: configuração válida, {len(warnings)} aviso(s)")
+    print(
+        f"GO: configuração válida, {artifact_count} artefato(s) válido(s), "
+        f"{len(warnings)} aviso(s)"
+    )
+    return 0
+
+
+def parse_scalar(value: str) -> str:
+    value = value.strip()
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in ("'", '"'):
+        return value[1:-1]
+    return value
+
+
+def parse_frontmatter(text: str) -> Optional[Dict[str, Any]]:
+    """Lê o subconjunto de YAML usado pelos templates: escalares e listas simples."""
+    lines = text.splitlines()
+    if not lines or lines[0].strip() != "---":
+        return None
+    end = next((i for i in range(1, len(lines)) if lines[i].strip() == "---"), None)
+    if end is None:
+        raise ValueError("frontmatter sem delimitador de fechamento '---'")
+
+    data: Dict[str, Any] = {}
+    list_key: Optional[str] = None
+    for number, raw in enumerate(lines[1:end], start=2):
+        line = raw.rstrip()
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        if stripped.startswith("-") and list_key is not None:
+            data[list_key].append(parse_scalar(stripped[1:]))
+            continue
+        key, separator, value = line.partition(":")
+        if not separator or line[0].isspace() or not key.strip():
+            raise ValueError(f"linha {number} do frontmatter não reconhecida")
+        key = key.strip()
+        value = value.strip()
+        list_key = None
+        if not value:
+            data[key] = []
+            list_key = key
+        elif value.startswith("[") and value.endswith("]"):
+            inner = value[1:-1].strip()
+            data[key] = [parse_scalar(item) for item in inner.split(",")] if inner else []
+        else:
+            data[key] = parse_scalar(value)
+    return data
+
+
+def artifact_prefixes(identifiers: Dict[str, Any]) -> List[Tuple[str, str]]:
+    prefixes: List[Tuple[str, str]] = []
+    for artifact_type in ARTIFACT_TYPES:
+        value = identifiers[artifact_type]
+        for prefix in [value] if isinstance(value, str) else value:
+            prefixes.append((prefix, artifact_type))
+    return sorted(prefixes, key=lambda item: len(item[0]), reverse=True)
+
+
+def artifact_type_of(identifier: str, prefixes: List[Tuple[str, str]]) -> Optional[str]:
+    for prefix, artifact_type in prefixes:
+        if identifier.startswith(prefix) and len(identifier) > len(prefix):
+            return artifact_type
+    return None
+
+
+def as_list(value: Any) -> List[Any]:
+    if isinstance(value, list):
+        return value
+    if isinstance(value, str) and value.strip():
+        return [value]
+    return []
+
+
+def check_artifacts(
+    root: Path, config: Dict[str, Any], errors: List[str], warnings: List[str]
+) -> int:
+    """Valida frontmatter, identificadores, status, gates e vínculos dos artefatos locais."""
+    sources = config["sources"]
+    prefixes = artifact_prefixes(config["identifiers"])
+    directories = [
+        root / sources[artifact_type]["location"]
+        for artifact_type in ARTIFACT_TYPES
+        if sources[artifact_type]["kind"] == "path"
+    ]
+    directories.append(root / config["storage"]["archive"])
+    files = sorted(
+        {
+            path.resolve()
+            for directory in directories
+            for path in directory.rglob("*.md")
+            if path.is_file() and path.name not in NON_ARTIFACT_FILES
+        }
+    )
+
+    registry: Dict[str, str] = {}
+    artifacts: List[Tuple[str, Dict[str, Any]]] = []
+    for path in files:
+        try:
+            relative = ensure_inside(root, path).relative_to(root).as_posix()
+        except ValueError as exc:
+            errors.append(str(exc))
+            continue
+        try:
+            data = parse_frontmatter(path.read_text(encoding="utf-8"))
+        except (ValueError, UnicodeDecodeError) as exc:
+            errors.append(f"{relative}: {exc}")
+            continue
+        if data is None:
+            warnings.append(f"{relative}: sem frontmatter; o arquivo não é rastreável")
+            continue
+
+        identifier = data.get("id")
+        if not isinstance(identifier, str) or not identifier.strip():
+            errors.append(f"{relative}: campo 'id' ausente ou vazio")
+            continue
+        artifact_type = artifact_type_of(identifier, prefixes)
+        if artifact_type is None:
+            errors.append(
+                f"{relative}: id {identifier} não usa prefixo configurado em identifiers"
+            )
+            continue
+        if identifier in registry:
+            errors.append(
+                f"id duplicado {identifier}: {registry[identifier]} e {relative}"
+            )
+            continue
+        registry[identifier] = relative
+        artifacts.append((relative, data))
+        if artifact_type == "requirements":
+            continue
+
+        missing = [field for field in REQUIRED_FRONTMATTER if field not in data]
+        if missing:
+            errors.append(f"{relative}: campos obrigatórios ausentes: {', '.join(missing)}")
+        status = data.get("status")
+        valid_statuses = ARTIFACT_STATUSES[artifact_type]
+        if "status" in data and status not in valid_statuses:
+            errors.append(
+                f"{relative}: status {status!r} inválido para {artifact_type}; "
+                f"use {', '.join(valid_statuses)}"
+            )
+        owners = data.get("owners")
+        if "owners" in data and not isinstance(owners, list):
+            errors.append(f"{relative}: owners deve ser uma lista")
+        elif owners == []:
+            warnings.append(f"{relative}: owners está vazio")
+        if "updated" in data:
+            try:
+                datetime.date.fromisoformat(str(data["updated"]))
+            except ValueError:
+                errors.append(f"{relative}: updated deve ser uma data AAAA-MM-DD")
+
+        if artifact_type == "stories":
+            gate = data.get("gate")
+            if gate is None:
+                errors.append(f"{relative}: story sem campo gate")
+            elif gate not in GATES:
+                errors.append(
+                    f"{relative}: gate {gate!r} inválido; use {', '.join(GATES)}"
+                )
+            elif status in STORY_STATUSES_REQUIRING_READY_GATE and gate != "READY_TO_IMPLEMENT":
+                errors.append(
+                    f"{relative}: status {status} exige gate READY_TO_IMPLEMENT"
+                )
+
+    for relative, data in artifacts:
+        for field in REFERENCE_FIELDS:
+            for reference in as_list(data.get(field)):
+                if not isinstance(reference, str) or not reference.strip():
+                    continue
+                reference_type = artifact_type_of(reference, prefixes)
+                if reference_type is None:
+                    warnings.append(
+                        f"{relative}: {field} referencia {reference} com prefixo "
+                        "desconhecido; vínculo não verificado"
+                    )
+                elif sources[reference_type]["kind"] == "url":
+                    continue
+                elif reference not in registry:
+                    message = f"{relative}: {field} referencia {reference}, que não existe"
+                    if reference_type == "requirements":
+                        warnings.append(message)
+                    else:
+                        errors.append(message)
+    return len(registry)
+
+
+def migrate_project(root: Path) -> int:
+    root = root.resolve()
+    config_path = root / CONFIG_DIR / CONFIG_FILE
+    config = load_config(config_path)
+    version = config.get("schema_version")
+    if version == SCHEMA_VERSION:
+        print(
+            f"Nenhum arquivo alterado; a configuração já está no schema v{SCHEMA_VERSION}."
+        )
+        return 0
+    if version != 3:
+        raise ValueError(
+            f"migração suportada apenas a partir do schema v3; encontrado: {version!r}"
+        )
+    project = config.get("project")
+    policies = config.get("policies")
+    if not isinstance(project, dict) or not isinstance(policies, dict):
+        raise ValueError("project e policies devem ser objetos antes da migração")
+
+    project.setdefault("docs_language", "pt-BR")
+    policies.setdefault("approvals", dict(DEFAULT_APPROVALS))
+    migrated: Dict[str, Any] = {}
+    for key, value in config.items():
+        migrated[key] = value
+        if key == "project" and "roles" not in config:
+            migrated["roles"] = {role: [] for role in DEFAULT_ROLES}
+    migrated["schema_version"] = SCHEMA_VERSION
+    migrated["cordel_version"] = CORDEL_VERSION
+    write_json(config_path, migrated)
+
+    print(f"Configuração migrada para o schema v{SCHEMA_VERSION}: {config_path}")
+    print("Revise project.docs_language, roles e policies.approvals.")
+    print("Stories existentes precisam do campo 'gate' no frontmatter (BLOCKED,")
+    print("READY_TO_SPECIFY ou READY_TO_IMPLEMENT); use 'check' para localizá-las.")
+    legacy = [
+        name
+        for name in LEGACY_TEMPLATES
+        if (root / CONFIG_DIR / "templates" / name).exists()
+    ]
+    if legacy:
+        print(
+            "Templates antigos ainda presentes em .cordel/templates: "
+            + ", ".join(legacy)
+            + ". Execute 'init' para copiar need.md e analysis.md e remova os antigos."
+        )
     return 0
 
 
@@ -477,8 +789,14 @@ def parse_args(argv: Iterable[str]) -> argparse.Namespace:
     )
     init.set_defaults(agents=("codex", "claude"))
 
-    check = subparsers.add_parser("check")
+    check = subparsers.add_parser(
+        "check", help="valida a configuração e os artefatos do projeto"
+    )
     check.add_argument("project", type=Path, help="raiz do projeto")
+    migrate = subparsers.add_parser(
+        "migrate", help=f"converte a configuração do schema v3 para o v{SCHEMA_VERSION}"
+    )
+    migrate.add_argument("project", type=Path, help="raiz do projeto")
     return parser.parse_args(list(argv))
 
 
@@ -489,6 +807,8 @@ def main(argv: Iterable[str] = sys.argv[1:]) -> int:
             return install_skill(args.destination)
         if args.command == "init":
             return init_project(args.project, args.agents)
+        if args.command == "migrate":
+            return migrate_project(args.project)
         return check_project(args.project)
     except ValueError as exc:
         print(f"ERRO: {exc}")

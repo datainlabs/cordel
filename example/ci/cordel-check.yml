@@ -1,0 +1,31 @@
+# Exemplo de GitHub Actions para validar o Cordel em cada pull request.
+# Copie para .github/workflows/cordel-check.yml no projeto consumidor e ajuste
+# CORDEL_REF para a versão declarada em cordel_version.
+name: cordel-check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      CORDEL_REPOSITORY: <organizacao>/cordel
+      CORDEL_REF: v0.4.0
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ env.CORDEL_REPOSITORY }}
+          ref: ${{ env.CORDEL_REF }}
+          path: .cordel-tool
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validar configuração e artefatos
+        run: python .cordel-tool/skill/cordel/scripts/cordel.py check .

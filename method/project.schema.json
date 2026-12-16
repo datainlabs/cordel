@@ -3,22 +3,32 @@
   "$id": "https://example.invalid/cordel/project.schema.json",
   "title": "Configuração do Cordel",
   "type": "object",
-  "required": ["schema_version", "cordel_version", "project", "sources", "storage", "identifiers", "commands", "policies"],
+  "required": ["schema_version", "cordel_version", "project", "roles", "sources", "storage", "identifiers", "commands", "policies"],
   "properties": {
-    "schema_version": {"const": 3},
+    "schema_version": {"const": 4},
     "cordel_version": {"type": "string", "minLength": 1},
     "project": {
       "type": "object",
-      "required": ["name", "repositories"],
+      "required": ["name", "docs_language", "repositories"],
       "properties": {
         "name": {"type": "string", "minLength": 1},
-        "language": {"type": "string"},
+        "docs_language": {
+          "description": "Idioma de trabalho dos artefatos (tag BCP 47). O vocabulário canônico permanece em inglês; ver method/vocabulary.md.",
+          "type": "string",
+          "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$"
+        },
+        "language": {"description": "Linguagem de programação principal.", "type": "string"},
         "repositories": {
           "description": "Caminhos relativos dos repositórios governados por esta configuração, sempre confinados à raiz que contém a .cordel corrente. A relação entre configurações aninhadas é top-down; projetos internos não referenciam diretórios ancestrais.",
           "type": "array",
           "items": {"type": "string", "minLength": 1}
         }
       }
+    },
+    "roles": {
+      "description": "Papéis da equipe e seus responsáveis (pessoas ou times), por exemplo product, dev, qa e infra.",
+      "type": "object",
+      "additionalProperties": {"type": "array", "items": {"type": "string", "minLength": 1}}
     },
     "sources": {
       "type": "object",
@@ -41,16 +51,28 @@
     },
     "policies": {
       "type": "object",
-      "required": ["new_scope_requires_owner_decision", "ready_requires_gate", "technical_claims_require_evidence", "evidence_format"],
+      "required": ["new_scope_requires_owner_decision", "ready_requires_gate", "technical_claims_require_evidence", "evidence_format", "approvals"],
       "properties": {
         "new_scope_requires_owner_decision": {"type": "boolean"},
         "ready_requires_gate": {"type": "boolean"},
         "technical_claims_require_evidence": {"type": "boolean"},
-        "evidence_format": {"type": "string", "minLength": 1}
+        "evidence_format": {"type": "string", "minLength": 1},
+        "approvals": {
+          "description": "Papel(is) de roles que aprovam: scope (escopo novo), ready (gate READY_TO_IMPLEMENT) e verified (aceite da evidência final).",
+          "type": "object",
+          "required": ["scope", "ready", "verified"],
+          "additionalProperties": {"$ref": "#/$defs/roleRef"}
+        }
       }
     }
   },
   "$defs": {
+    "roleRef": {
+      "oneOf": [
+        {"type": "string", "minLength": 1},
+        {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}
+      ]
+    },
     "source": {
       "description": "Fonte da verdade. Quando kind é path, location é relativa e confinada à raiz que contém a .cordel corrente.",
       "type": "object",

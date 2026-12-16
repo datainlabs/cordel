@@ -1,10 +1,17 @@
 {
-  "schema_version": 3,
-  "cordel_version": "0.3.0",
+  "schema_version": 4,
+  "cordel_version": "0.4.0",
   "project": {
     "name": "projeto-exemplo",
+    "docs_language": "pt-BR",
     "language": "Java",
     "repositories": ["backend", "frontend"]
+  },
+  "roles": {
+    "product": ["product-team"],
+    "dev": ["service-team"],
+    "qa": ["qa-team"],
+    "infra": ["platform-team"]
   },
   "sources": {
     "requirements": {"kind": "url", "location": "https://docs.example.com/requirements", "owner": "product-team"},
@@ -38,6 +45,7 @@
     "new_scope_requires_owner_decision": true,
     "ready_requires_gate": true,
     "technical_claims_require_evidence": true,
-    "evidence_format": "path:line"
+    "evidence_format": "path:line",
+    "approvals": {"scope": "product", "ready": ["dev", "qa"], "verified": "qa"}
   }
 }

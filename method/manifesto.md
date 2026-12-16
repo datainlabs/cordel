@@ -35,5 +35,5 @@ demanda
   -> reconciliação
 ```
 
-O método pode ser adotado parcialmente, mas não se deve usar o rótulo “verificado” quando
+O método pode ser adotado parcialmente, mas não se deve usar o estado `verified` quando
 a evidência correspondente não existe ou não pôde ser confirmada.

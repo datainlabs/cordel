@@ -2,9 +2,11 @@
 id: STORY-000
 title: "Título curto"
 status: draft
+gate: BLOCKED
 owners: []
 scope: ""
 components: []
+needs: []
 requirements: []
 updated: YYYY-MM-DD
 supersedes: []
@@ -55,4 +57,6 @@ Registre bloqueios e decisões humanas pendentes.
 - [ ] impactos foram avaliados;
 - [ ] spec foi revisada quando necessária.
 
-Situação: `BLOQUEADO` | `PRONTO PARA ESPECIFICAR` | `PRONTO PARA IMPLEMENTAR`.
+Registre a situação no campo `gate` do frontmatter: `BLOCKED`, `READY_TO_SPECIFY` ou
+`READY_TO_IMPLEMENT`. Os status `ready`, `in-progress` e `done` exigem
+`READY_TO_IMPLEMENT`; a aprovação cabe ao papel definido em `policies.approvals.ready`.

@@ -21,14 +21,14 @@ editada manualmente mascara erro e inevitavelmente diverge.
 
 ### Gate com três resultados
 
-- `BLOQUEADO`: falta origem, evidência, autorização ou decisão.
-- `PRONTO PARA ESPECIFICAR`: trabalho válido, desenho incompleto.
-- `PRONTO PARA IMPLEMENTAR`: unidade verificável sem decisão bloqueante.
+- `BLOCKED`: falta origem, evidência, autorização ou decisão.
+- `READY_TO_SPECIFY`: trabalho válido, desenho incompleto.
+- `READY_TO_IMPLEMENT`: unidade verificável sem decisão bloqueante.
 
 ### Alegação não promove estado
 
 Relato, menção ou story concluída pode orientar a busca, mas não promove comportamento a
-`verificado`. A promoção depende de evidência confirmada.
+`verified`. A promoção depende de evidência confirmada.
 
 ### Decisão humana explícita
 

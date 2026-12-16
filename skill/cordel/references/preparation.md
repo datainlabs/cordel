@@ -29,6 +29,9 @@ segurança, concorrência, vários componentes ou uma decisão técnica relevant
 - [ ] spec revisada quando necessária;
 - [ ] relações formais não apontam para identificadores órfãos.
 
-Classifique como `BLOQUEADO`, `PRONTO PARA ESPECIFICAR` ou `PRONTO PARA IMPLEMENTAR`.
+Classifique como `BLOCKED`, `READY_TO_SPECIFY` ou `READY_TO_IMPLEMENT` e registre o
+resultado no campo `gate` da story. O gate `READY_TO_IMPLEMENT` só vale depois da
+aprovação do papel indicado em `policies.approvals.ready`; indique os responsáveis
+listados em `roles`. Escopo novo depende do papel de `policies.approvals.scope`.
 Não altere código funcional se o pedido autoriza somente planejamento ou se o gate exige
 uma decisão ainda ausente.
