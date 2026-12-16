@@ -6,7 +6,7 @@ name: cordel-check
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, develop]
 
 jobs:
   check:
@@ -29,3 +29,12 @@ jobs:
 
       - name: Validar configuração e artefatos
         run: python .cordel-tool/skill/cordel/scripts/cordel.py check .
+
+      # O nome do branch vem do autor do PR: passe por variável de ambiente e nunca
+      # interpole ${{ github.head_ref }} direto no script, para evitar injeção.
+      - name: Validar branch e destino no gitflow
+        if: github.event_name == 'pull_request'
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          BASE_REF: ${{ github.base_ref }}
+        run: python .cordel-tool/skill/cordel/scripts/cordel.py check-branch . "$HEAD_REF" --base "$BASE_REF"

@@ -27,7 +27,7 @@ There is currently no automated test suite or coverage threshold. For script cha
 
 ## Commit & Pull Request Guidelines
 
-Git history is not included in this workspace, so use short, imperative commit subjects (for example, `Add validation for source paths`) and keep each commit focused. Pull requests should explain the motivation, list affected method or skill files, include validation commands and results, and call out schema or generated-structure changes. Link the relevant issue or decision record when available.
+Follow the gitflow and Conventional Commits rules in `method/integration.md`: branch from `develop` (`feature/<slug>`), use subjects such as `feat(check): validate branch names`, and keep each commit focused. Open pull requests against `develop`. Pull requests should explain the motivation, list affected method or skill files, include validation commands and results, and call out schema or generated-structure changes. Link the relevant issue or decision record when available.
 
 ## Agent-Specific Instructions
 

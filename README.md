@@ -94,6 +94,11 @@ com `..` até a configuração agregadora. A agregadora pode apontar para projet
 (top-down); projetos internos relacionam requisitos transversais por identificador ou URL,
 sem referências de filesystem bottom-up.
 
+Em projetos no GitHub, `init --github` também cria `.github/pull_request_template.md`,
+sem sobrescrever um template existente. O fluxo de branches é o gitflow básico, com o ID
+da story no nome dos branches de trabalho; valide com
+`cordel.py check-branch <projeto> <branch> --base <destino>`.
+
 Por padrão, `init` integra Codex e Claude. Use `--codex`, `--claude` ou `--all` para
 escolher os arquivos de agentes; use `--no-agent-files` quando essa integração for
 gerenciada por outra ferramenta. Execuções posteriores atualizam somente o bloco entre
@@ -111,7 +116,8 @@ Uma sequência recomendada para aprender o método:
 5. [`method/traceability.md`](method/traceability.md): relações entre artefatos;
 6. [`method/adoption.md`](method/adoption.md): roteiro para um piloto.
 7. [`method/team-knowledge.md`](method/team-knowledge.md): crescimento documental e uso em equipe;
-8. [`method/vocabulary.md`](method/vocabulary.md): gates, status, estados e papéis canônicos.
+8. [`method/vocabulary.md`](method/vocabulary.md): gates, status, estados e papéis canônicos;
+9. [`method/integration.md`](method/integration.md): gitflow, Conventional Commits, pull requests e reviews.
 
 Depois, consulte os workflows em
 [`skill/cordel/references/`](skill/cordel/references/)
@@ -124,7 +130,7 @@ e os modelos em
 - `skill/`: implementação do método como skill para agentes;
 - `skill/assets/templates/`: modelos de necessidade, story, spec, ADR e análise;
 - `skill/cordel/scripts/cordel.py`: inicializador e verificador determinístico;
-- `example/`: configuração fictícia, exemplo de CI e template de pull request;
+- `example/`: configuração fictícia e exemplo de CI;
 - `source/`: experiências que deram origem ao método e decisões de generalização (`source/decisions/`).
 
 ## Limites atuais

@@ -7,7 +7,8 @@ papéis (`roles`), aprovações (`policies.approvals`), fontes e comandos. Rode 
 obter `GO`. Nesta fase, apenas torne o projeto legível pelo método.
 
 Projetos no schema v3 executam `cordel.py migrate <projeto>` antes do `check`. Em equipes,
-adicione o `check` ao CI de pull requests (ver [`team-knowledge.md`](team-knowledge.md)).
+adicione `check` e `check-branch` ao CI de pull requests (ver
+[`team-knowledge.md`](team-knowledge.md) e [`integration.md`](integration.md)).
 
 O inicializador cria `.cordel/`, mas não copia o núcleo do Cordel para o projeto. Versione
 o adaptador, o índice e o conhecimento compartilhado; mantenha `local/` e `generated/`

@@ -164,6 +164,7 @@ class CordelArtifactValidationTest(unittest.TestCase):
         del config["roles"]
         del config["project"]["docs_language"]
         del config["policies"]["approvals"]
+        del config["integration"]
         cordel.write_json(self.config_path, config)
 
         result, output = self.check()
@@ -175,6 +176,7 @@ class CordelArtifactValidationTest(unittest.TestCase):
         migrated = cordel.load_config(self.config_path)
         self.assertEqual(migrated["schema_version"], cordel.SCHEMA_VERSION)
         self.assertEqual(migrated["project"]["docs_language"], "pt-BR")
+        self.assertEqual(migrated["integration"], cordel.DEFAULT_INTEGRATION)
         self.assertEqual(list(migrated)[:4], ["schema_version", "cordel_version", "project", "roles"])
         result, output = self.check()
         self.assertEqual(result, 0, output)

@@ -107,8 +107,9 @@ histórico:
   encontrados geram aviso, pois costumam viver num documento único.
 
 Execute `check` no CI de cada pull request; veja
-[`example/ci/cordel-check.yml`](../example/ci/cordel-check.yml) e
-[`example/pull_request_template.md`](../example/pull_request_template.md).
+[`example/ci/cordel-check.yml`](../example/ci/cordel-check.yml). Branches, commits, pull
+requests e reviews seguem [`integration.md`](integration.md); `init --github` cria o
+template de pull request no projeto.
 
 ### Identificadores sem colisão
 

@@ -3,7 +3,7 @@
   "$id": "https://example.invalid/cordel/project.schema.json",
   "title": "Configuração do Cordel",
   "type": "object",
-  "required": ["schema_version", "cordel_version", "project", "roles", "sources", "storage", "identifiers", "commands", "policies"],
+  "required": ["schema_version", "cordel_version", "project", "roles", "sources", "storage", "identifiers", "commands", "integration", "policies"],
   "properties": {
     "schema_version": {"const": 4},
     "cordel_version": {"type": "string", "minLength": 1},
@@ -48,6 +48,16 @@
       "type": "object",
       "required": ["reconcile", "build", "test"],
       "additionalProperties": {"type": "string"}
+    },
+    "integration": {
+      "description": "Branches permanentes do gitflow (ADR-002). feature/ e hotfix/ usam <tipo>/<ID da story>-<slug>; release/ usa release/X.Y.Z.",
+      "type": "object",
+      "required": ["production_branch", "integration_branch"],
+      "properties": {
+        "production_branch": {"type": "string", "pattern": "^\\S+$"},
+        "integration_branch": {"type": "string", "pattern": "^\\S+$"}
+      },
+      "additionalProperties": false
     },
     "policies": {
       "type": "object",
