@@ -41,6 +41,7 @@
     "build": "",
     "test": ""
   },
+  "integration": {"production_branch": "main", "integration_branch": "develop"},
   "policies": {
     "new_scope_requires_owner_decision": true,
     "ready_requires_gate": true,

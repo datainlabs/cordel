@@ -55,6 +55,13 @@ Requisitos (`requirements`) usam os status definidos pela autoridade que os mant
 | `not-started` | não iniciado |
 | `not-traceable` | não rastreável |
 
+## Branches e commits
+
+Tipos de branch do gitflow: `feature`, `release` e `hotfix`, além dos branches
+permanentes declarados em `integration` (`main` e `develop` por padrão). Tipos de commit
+seguem Conventional Commits: `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `build`,
+`ci` e `chore`. Detalhes em [`integration.md`](integration.md).
+
 ## Papéis e aprovações
 
 Papéis são declarados pelo projeto em `roles`; os nomes sugeridos são `product`, `dev`,

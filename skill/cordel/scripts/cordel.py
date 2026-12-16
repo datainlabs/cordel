@@ -64,6 +64,19 @@ NON_ARTIFACT_FILES = ("README.md", "index.md")
 LANGUAGE_TAG = re.compile(r"^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$")
 LEGACY_TEMPLATES = ("necessidade.md", "analise.md")
 
+# Integração gitflow (ADR-002): tipos de branch e direções de merge permitidas.
+DEFAULT_INTEGRATION = {"production_branch": "main", "integration_branch": "develop"}
+WORK_BRANCH_TYPES = ("feature", "hotfix")
+ALLOWED_MERGES = {
+    "feature": ("integration",),
+    "release": ("production", "integration"),
+    "hotfix": ("production", "integration"),
+    "production": ("integration",),
+}
+RELEASE_VERSION = re.compile(r"^v?\d+(\.\d+)*$")
+WORK_BRANCH_REST = re.compile(r"^([A-Za-z0-9]+)(?:-([a-z0-9]+(?:-[a-z0-9]+)*))?$")
+PR_TEMPLATE_PATH = Path(".github") / "pull_request_template.md"
+
 
 def default_config(project_name: str) -> Dict[str, Any]:
     return {
@@ -100,6 +113,7 @@ def default_config(project_name: str) -> Dict[str, Any]:
             "analyses": "ANALYSIS-",
         },
         "commands": {"reconcile": "", "build": "", "test": ""},
+        "integration": dict(DEFAULT_INTEGRATION),
         "policies": {
             "new_scope_requires_owner_decision": True,
             "ready_requires_gate": True,
@@ -169,7 +183,9 @@ def update_managed_block(path: Path, block: str) -> str:
     return "updated"
 
 
-def init_project(root: Path, agents: Sequence[str] = ("codex", "claude")) -> int:
+def init_project(
+    root: Path, agents: Sequence[str] = ("codex", "claude"), github: bool = False
+) -> int:
     invalid_agents = [agent for agent in agents if agent not in AGENT_FILES]
     if invalid_agents:
         raise ValueError(
@@ -230,6 +246,16 @@ def init_project(root: Path, agents: Sequence[str] = ("codex", "claude")) -> int
         if not target.exists():
             shutil.copy2(source, target)
             created.append(target)
+
+    if github:
+        pr_template = root / PR_TEMPLATE_PATH
+        if not pr_template.exists():
+            pr_template.parent.mkdir(exist_ok=True)
+            shutil.copy2(
+                Path(__file__).resolve().parents[1] / "assets" / "github" / PR_TEMPLATE_PATH.name,
+                pr_template,
+            )
+            created.append(pr_template)
 
     instruction_source = Path(__file__).resolve().parents[1] / "assets" / "instructions"
     for agent in agents:
@@ -477,6 +503,17 @@ def check_project(root: Path) -> int:
         elif not value.strip():
             warnings.append(f"commands.{key} ainda não foi configurado")
 
+    integration = require_object(config, "integration", errors)
+    branch_names = []
+    for key in DEFAULT_INTEGRATION:
+        value = integration.get(key)
+        if not isinstance(value, str) or not value.strip() or any(c.isspace() for c in value):
+            errors.append(f"integration.{key} deve ser um nome de branch sem espaços")
+        else:
+            branch_names.append(value)
+    if len(branch_names) == 2 and branch_names[0] == branch_names[1]:
+        errors.append("integration.production_branch e integration_branch devem ser diferentes")
+
     policies = require_object(config, "policies", errors)
     for key in (
         "new_scope_requires_owner_decision",
@@ -706,6 +743,71 @@ def check_artifacts(
     return len(registry)
 
 
+def classify_branch(
+    branch: str, integration: Dict[str, str], story_prefixes: Sequence[str]
+) -> Optional[str]:
+    """Retorna o tipo gitflow do branch ou None quando o nome não segue a convenção."""
+    if branch == integration["production_branch"]:
+        return "production"
+    if branch == integration["integration_branch"]:
+        return "integration"
+    branch_type, separator, rest = branch.partition("/")
+    if not separator:
+        return None
+    if branch_type == "release":
+        return "release" if RELEASE_VERSION.match(rest) else None
+    if branch_type in WORK_BRANCH_TYPES:
+        for prefix in sorted(story_prefixes, key=len, reverse=True):
+            if rest.startswith(prefix) and WORK_BRANCH_REST.match(rest[len(prefix):]):
+                return branch_type
+    return None
+
+
+def check_branch(root: Path, branch: str, base: Optional[str] = None) -> int:
+    root = root.resolve()
+    config = load_config(root / CONFIG_DIR / CONFIG_FILE)
+    integration = config.get("integration")
+    identifiers = config.get("identifiers")
+    if not isinstance(integration, dict) or not isinstance(identifiers, dict):
+        raise ValueError("integration e identifiers devem estar configurados; execute check")
+    stories = identifiers.get("stories")
+    story_prefixes = [stories] if isinstance(stories, str) else list(stories or [])
+    production = integration.get("production_branch")
+    develop = integration.get("integration_branch")
+    if not isinstance(production, str) or not isinstance(develop, str) or not story_prefixes:
+        raise ValueError(
+            "integration.production_branch, integration.integration_branch e "
+            "identifiers.stories devem estar configurados; execute check"
+        )
+
+    example = story_prefixes[0]
+    errors: List[str] = []
+    branch_type = classify_branch(branch, integration, story_prefixes)
+    if branch_type is None:
+        errors.append(
+            f"branch '{branch}' não segue o gitflow; use feature/{example}123-slug, "
+            f"hotfix/{example}123-slug ou release/X.Y.Z"
+        )
+    elif base is not None:
+        bases = {production: "production", develop: "integration"}
+        allowed = ALLOWED_MERGES.get(branch_type, ())
+        if bases.get(base) not in allowed:
+            targets = [name for name, kind in bases.items() if kind in allowed]
+            errors.append(
+                f"merge de '{branch}' em '{base}' não é permitido; destino(s) válido(s): "
+                + (", ".join(targets) if targets else f"nenhum (use release/ para chegar a {production})")
+            )
+
+    for error in errors:
+        print(f"ERRO: {error}")
+    if errors:
+        print(f"NO-GO: {len(errors)} erro(s)")
+        return 1
+    target = f" -> {base}" if base is not None else ""
+    print(f"GO: branch {branch} ({branch_type}){target}")
+    return 0
+
+
 def migrate_project(root: Path) -> int:
     root = root.resolve()
     config_path = root / CONFIG_DIR / CONFIG_FILE
@@ -729,6 +831,8 @@ def migrate_project(root: Path) -> int:
     policies.setdefault("approvals", dict(DEFAULT_APPROVALS))
     migrated: Dict[str, Any] = {}
     for key, value in config.items():
+        if key == "policies" and "integration" not in config:
+            migrated["integration"] = dict(DEFAULT_INTEGRATION)
         migrated[key] = value
         if key == "project" and "roles" not in config:
             migrated["roles"] = {role: [] for role in DEFAULT_ROLES}
@@ -737,7 +841,7 @@ def migrate_project(root: Path) -> int:
     write_json(config_path, migrated)
 
     print(f"Configuração migrada para o schema v{SCHEMA_VERSION}: {config_path}")
-    print("Revise project.docs_language, roles e policies.approvals.")
+    print("Revise project.docs_language, roles, integration e policies.approvals.")
     print("Stories existentes precisam do campo 'gate' no frontmatter (BLOCKED,")
     print("READY_TO_SPECIFY ou READY_TO_IMPLEMENT); use 'check' para localizá-las.")
     legacy = [
@@ -788,11 +892,21 @@ def parse_args(argv: Iterable[str]) -> argparse.Namespace:
         help="não cria nem atualiza arquivos de orientação de agentes",
     )
     init.set_defaults(agents=("codex", "claude"))
+    init.add_argument(
+        "--github", action="store_true",
+        help=f"cria {PR_TEMPLATE_PATH.as_posix()} quando ainda não existir",
+    )
 
     check = subparsers.add_parser(
         "check", help="valida a configuração e os artefatos do projeto"
     )
     check.add_argument("project", type=Path, help="raiz do projeto")
+    branch = subparsers.add_parser(
+        "check-branch", help="valida o nome do branch e o destino do merge no gitflow"
+    )
+    branch.add_argument("project", type=Path, help="raiz do projeto")
+    branch.add_argument("branch", help="nome do branch de origem")
+    branch.add_argument("--base", help="branch de destino do pull request")
     migrate = subparsers.add_parser(
         "migrate", help=f"converte a configuração do schema v3 para o v{SCHEMA_VERSION}"
     )
@@ -806,7 +920,9 @@ def main(argv: Iterable[str] = sys.argv[1:]) -> int:
         if args.command == "install":
             return install_skill(args.destination)
         if args.command == "init":
-            return init_project(args.project, args.agents)
+            return init_project(args.project, args.agents, args.github)
+        if args.command == "check-branch":
+            return check_branch(args.project, args.branch, args.base)
         if args.command == "migrate":
             return migrate_project(args.project)
         return check_project(args.project)

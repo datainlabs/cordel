@@ -48,6 +48,8 @@ Grave em frontmatter e saídas somente estes identificadores, sem traduzi-los:
 - status de análise: `active`, `closed`, `superseded`.
 
 Stories com status `ready`, `in-progress` ou `done` exigem `gate: READY_TO_IMPLEMENT`.
+Branches seguem o gitflow: `feature/<ID>-<slug>`, `hotfix/<ID>-<slug>` e
+`release/X.Y.Z`. Commits e títulos de PR seguem Conventional Commits com `Refs: <ID>`.
 Depois de criar ou alterar artefatos, execute `scripts/cordel.py check <projeto>`.
 
 ## Selecionar o workflow
@@ -62,6 +64,8 @@ Depois de criar ou alterar artefatos, execute `scripts/cordel.py check <projeto>
   [references/traceability.md](references/traceability.md).
 - Mudança concluída ou pedido de fechamento: leia
   [references/closing.md](references/closing.md).
+- Pedido para criar branch, commitar, abrir, revisar ou integrar um pull request: leia
+  [references/integration.md](references/integration.md).
 
 Leia apenas os workflows necessários à tarefa atual.
 
