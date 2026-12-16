@@ -48,11 +48,12 @@ Revise por papel, conforme o pedido e `policies.approvals`:
 Confirme evidências; não aceite alegação. Para cada problema bloqueante, diga o que falta
 e qual evidência o resolveria. Escopo novo encontrado no review volta para a triagem.
 Seu review é uma contribuição: não substitui a aprovação de um papel humano, e você não
-aprova nem faz merge em nome de ninguém.
+aprova pull requests.
 
 ## Merge
 
-Só faça merge quando o usuário pedir e depois das aprovações exigidas e de `check` e
-`check-branch` verdes. Squash em `feature/`; merge commit em `release/` e `hotfix/`.
-Depois, atualize a story para `done` e sincronize `main` em `develop` após release ou
-hotfix.
+O merge é executado por uma pessoa, nunca pelo agente, mesmo quando solicitado. Quando
+pedirem o merge, verifique e informe se as aprovações exigidas existem e se `check` e
+`check-branch` estão verdes, e indique a estratégia: squash em `feature/`; merge commit
+em `release/` e `hotfix/`. Depois do merge feito pela pessoa, atualize a story para
+`done` e prepare a sincronização de `main` em `develop` após release ou hotfix.

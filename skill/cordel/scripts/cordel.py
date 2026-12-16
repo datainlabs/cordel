@@ -248,7 +248,7 @@ def init_project(
             created.append(target)
 
     if github:
-        pr_template = root / PR_TEMPLATE_PATH
+        pr_template = ensure_inside(root, root / PR_TEMPLATE_PATH)
         if not pr_template.exists():
             pr_template.parent.mkdir(exist_ok=True)
             shutil.copy2(

@@ -117,6 +117,20 @@ class CordelIntegrationTest(unittest.TestCase):
         self.assertEqual(template.read_text(encoding="utf-8"), "template do projeto\n")
         self.assertIn("Nenhum arquivo alterado", output.getvalue())
 
+    def test_init_github_rejects_symbolic_link_outside_root(self) -> None:
+        external = Path(self.temporary_directory.name) / "external-github"
+        external.mkdir()
+        try:
+            (self.root / ".github").symlink_to(external, target_is_directory=True)
+        except OSError as exc:
+            self.skipTest(f"criação de link simbólico indisponível: {exc}")
+
+        with redirect_stdout(io.StringIO()):
+            with self.assertRaisesRegex(ValueError, "fora da raiz Cordel corrente"):
+                cordel.init_project(self.root, agents=(), github=True)
+
+        self.assertEqual(list(external.iterdir()), [])
+
     def test_branch_and_commit_vocabulary_is_documented(self) -> None:
         terms = ("feature", "release", "hotfix", "feat", "fix", "docs", "refactor", "chore")
         for document in (
