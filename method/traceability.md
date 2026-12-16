@@ -13,17 +13,18 @@ vínculo formal, e vínculo formal com uma story não equivale a prova técnica.
 
 | Estado | Significado |
 |---|---|
-| `nao-analisado` | Nenhuma verificação técnica suficiente foi registrada |
-| `asis-confirmado` | O comportamento atual foi descrito com evidência |
-| `lacuna-confirmada` | A ausência foi investigada e revisada |
-| `planejado` | Existe unidade de trabalho autorizada ainda não iniciada |
-| `em-implementacao` | Existe trabalho ativo |
-| `implementado` | Trabalho foi concluído, mas a prova final é insuficiente |
-| `verificado` | Evidência atual e confirmável sustenta o comportamento |
-| `nao-aplicavel` | Decisão humana registrou que verificação técnica não se aplica |
-| `substituido` | Outro artefato ou decisão tomou seu lugar |
+| `not-analyzed` | Nenhuma verificação técnica suficiente foi registrada |
+| `asis-confirmed` | O comportamento atual foi descrito com evidência |
+| `gap-confirmed` | A ausência foi investigada e revisada |
+| `planned` | Existe unidade de trabalho autorizada ainda não iniciada |
+| `in-progress` | Existe trabalho ativo |
+| `implemented` | Trabalho foi concluído, mas a prova final é insuficiente |
+| `verified` | Evidência atual e confirmável sustenta o comportamento |
+| `not-applicable` | Decisão humana registrou que verificação técnica não se aplica |
+| `superseded` | Outro artefato ou decisão tomou seu lugar |
 
-Os projetos podem mapear nomes diferentes, mas devem preservar a distinção entre
+Os identificadores fazem parte do [vocabulário canônico](vocabulary.md) e não mudam com o
+idioma do projeto. A exibição pode ser traduzida, desde que preserve a distinção entre
 planejamento, implementação declarada e comportamento verificado.
 
 ## Evidência suficiente

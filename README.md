@@ -39,7 +39,10 @@ Imagine o pedido: “o sistema deve avisar quando uma solicitação for aprovada
 7. **Reconcilie.** Atualize as fontes canônicas e confira se código, documentação e projeções concordam.
 
 Antes de implementar, o agente deve declarar um resultado de gate:
-`BLOQUEADO`, `PRONTO PARA ESPECIFICAR` ou `PRONTO PARA IMPLEMENTAR`.
+`BLOCKED`, `READY_TO_SPECIFY` ou `READY_TO_IMPLEMENT`. Esses identificadores fazem parte
+do [vocabulário canônico](method/vocabulary.md), mantido em inglês para que equipes de
+países diferentes e automações compartilhem os mesmos termos; o conteúdo dos artefatos
+segue o idioma declarado em `project.docs_language`.
 
 ## Instale a skill
 
@@ -68,8 +71,9 @@ O comando cria `.cordel/project.json`, um índice de contexto, modelos e pastas 
 ciclo de vida. Também cria ou atualiza blocos Cordel delimitados em `AGENTS.md` e
 `CLAUDE.md`, preservando as demais instruções existentes. Em seguida:
 
-1. preencha o nome, os repositórios, as fontes da verdade e os comandos do projeto;
-2. valide a configuração até obter `GO`:
+1. preencha o nome, o idioma de trabalho (`docs_language`), os repositórios, os papéis
+   (`roles`) e suas aprovações (`policies.approvals`), as fontes da verdade e os comandos;
+2. valide a configuração e os artefatos até obter `GO`:
 
    ```bash
    python skill/cordel/scripts/cordel.py check /caminho/do/projeto
@@ -106,7 +110,8 @@ Uma sequência recomendada para aprender o método:
 4. [`method/catalog.md`](method/catalog.md): técnicas, padrões e antipadrões;
 5. [`method/traceability.md`](method/traceability.md): relações entre artefatos;
 6. [`method/adoption.md`](method/adoption.md): roteiro para um piloto.
-7. [`method/team-knowledge.md`](method/team-knowledge.md): crescimento documental e uso em equipe.
+7. [`method/team-knowledge.md`](method/team-knowledge.md): crescimento documental e uso em equipe;
+8. [`method/vocabulary.md`](method/vocabulary.md): gates, status, estados e papéis canônicos.
 
 Depois, consulte os workflows em
 [`skill/cordel/references/`](skill/cordel/references/)
@@ -119,8 +124,8 @@ e os modelos em
 - `skill/`: implementação do método como skill para agentes;
 - `skill/assets/templates/`: modelos de necessidade, story, spec, ADR e análise;
 - `skill/cordel/scripts/cordel.py`: inicializador e verificador determinístico;
-- `example/`: configuração fictícia de referência;
-- `source/`: experiências que deram origem ao método e decisões de generalização.
+- `example/`: configuração fictícia, exemplo de CI e template de pull request;
+- `source/`: experiências que deram origem ao método e decisões de generalização (`source/decisions/`).
 
 ## Limites atuais
 
@@ -129,5 +134,8 @@ Regras particulares de arquitetura, frontmatter, CI, banco ou deploy devem ser d
 pelo projeto, não incorporadas silenciosamente ao método. O julgamento sobre escopo,
 prioridade, risco e ambiguidades de negócio continua sendo responsabilidade humana.
 
-> A configuração v3 usa `.cordel/`. Projetos que adotaram as versões experimentais em
-> `.evidence-method/` ou `.ai-dev-kit/` devem migrar os caminhos antes de executar `check`.
+> A configuração atual usa o schema v4 (vocabulário canônico, `docs_language`, `roles` e
+> `policies.approvals`). Projetos no schema v3 devem executar
+> `python skill/cordel/scripts/cordel.py migrate /caminho/do/projeto`. Projetos que
+> adotaram as versões experimentais em `.evidence-method/` ou `.ai-dev-kit/` devem migrar
+> os caminhos antes.

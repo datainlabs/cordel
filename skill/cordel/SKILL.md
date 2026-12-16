@@ -32,18 +32,36 @@ use identificadores estáveis ou fontes `url`, não caminhos `..` até o diretó
 Comece por `.cordel/index.md` e carregue somente as fontes pertinentes à demanda. Não use
 conteúdo de `.cordel/local/` como conhecimento compartilhado ou fonte canônica.
 
+Escreva o conteúdo dos artefatos no idioma de `project.docs_language`. Consulte `roles` e
+`policies.approvals` para saber quem decide escopo (`scope`), aceita o gate (`ready`) e
+aceita a prova final (`verified`); nomeie o papel e os responsáveis ao pedir uma decisão.
+
+## Vocabulário canônico
+
+Grave em frontmatter e saídas somente estes identificadores, sem traduzi-los:
+
+- gate: `BLOCKED`, `READY_TO_SPECIFY`, `READY_TO_IMPLEMENT`;
+- status de necessidade: `open`, `accepted`, `rejected`, `superseded`;
+- status de story: `draft`, `ready`, `in-progress`, `done`, `cancelled`, `superseded`;
+- status de spec: `draft`, `approved`, `superseded`;
+- status de decisão: `proposed`, `accepted`, `rejected`, `superseded`;
+- status de análise: `active`, `closed`, `superseded`.
+
+Stories com status `ready`, `in-progress` ou `done` exigem `gate: READY_TO_IMPLEMENT`.
+Depois de criar ou alterar artefatos, execute `scripts/cordel.py check <projeto>`.
+
 ## Selecionar o workflow
 
 - Pedido novo, dúvida de cobertura ou possível escopo novo: leia
-  [references/triagem.md](references/triagem.md).
+  [references/triage.md](references/triage.md).
 - Incidente, reclamação ou comportamento inesperado: leia
-  [references/investigacao.md](references/investigacao.md).
+  [references/investigation.md](references/investigation.md).
 - Pedido para planejar, começar ou implementar uma mudança: leia
-  [references/preparacao.md](references/preparacao.md).
+  [references/preparation.md](references/preparation.md).
 - Pergunta sobre implementação ou rastreabilidade: leia
-  [references/rastreabilidade.md](references/rastreabilidade.md).
+  [references/traceability.md](references/traceability.md).
 - Mudança concluída ou pedido de fechamento: leia
-  [references/fechamento.md](references/fechamento.md).
+  [references/closing.md](references/closing.md).
 
 Leia apenas os workflows necessários à tarefa atual.
 
@@ -65,7 +83,7 @@ Leia apenas os workflows necessários à tarefa atual.
 Antes de codificar, apresente:
 
 ```text
-Situação: BLOQUEADO | PRONTO PARA ESPECIFICAR | PRONTO PARA IMPLEMENTAR
+Situação: BLOCKED | READY_TO_SPECIFY | READY_TO_IMPLEMENT
 Origem:
 Classificação:
 AS-IS e evidências:
@@ -73,8 +91,9 @@ Unidade de trabalho e spec:
 Critérios de aceite e estratégia de prova:
 Impactos e dependências:
 Decisões humanas pendentes:
+Aprovação necessária: papel(is) de policies.approvals e responsáveis em roles
 Próxima ação autorizada:
 ```
 
-Use `PRONTO PARA IMPLEMENTAR` somente quando não houver decisão bloqueante e os critérios
+Use `READY_TO_IMPLEMENT` somente quando não houver decisão bloqueante e os critérios
 do workflow de preparação estiverem satisfeitos.

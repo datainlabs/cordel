@@ -62,6 +62,62 @@ corrente, mesmo quando ela está aninhada em um workspace maior. Uma fonte `url`
 sob autoridade do sistema e responsável declarados. MCP pode oferecer acesso à fonte
 externa, mas é um mecanismo de integração, não uma nova fonte da verdade.
 
+## Idioma, papéis e aprovações
+
+Equipes em países diferentes compartilham o [vocabulário canônico](vocabulary.md) em
+inglês: gates, status, estados e chaves de configuração não são traduzidos. O conteúdo dos
+artefatos segue `project.docs_language`; escolha um único idioma por projeto para que
+revisores e agentes leiam o mesmo acervo.
+
+Declare em `roles` quem responde por cada disciplina e, em `policies.approvals`, qual papel
+aprova cada decisão:
+
+```json
+"roles": {
+  "product": ["product-team"],
+  "dev": ["service-team"],
+  "qa": ["qa-team"],
+  "infra": ["platform-team"]
+},
+"policies": {
+  "approvals": {"scope": "product", "ready": ["dev", "qa"], "verified": "qa"}
+}
+```
+
+- `scope`: autoriza escopo novo a partir de uma necessidade;
+- `ready`: aceita o gate `READY_TO_IMPLEMENT` registrado na story;
+- `verified`: aceita a evidência final e fecha a unidade como `verified`.
+
+Papéis adicionais, como `security` ou `data`, podem ser declarados pelo projeto. O gate
+registrado no frontmatter da story permite a passagem assíncrona entre pessoas e fusos
+horários: quem assume o trabalho lê o estado no artefato, não numa conversa.
+
+## Validação contínua
+
+`cordel.py check` valida a configuração e os artefatos das fontes `path` e do arquivo
+histórico:
+
+- frontmatter presente e com `id`, `title`, `status`, `owners` e `updated`;
+- prefixo do `id` declarado em `identifiers` e identificador único em todo o acervo;
+- status válido para o tipo de artefato e `updated` no formato `AAAA-MM-DD`;
+- story com `gate` válido, e `READY_TO_IMPLEMENT` quando o status for `ready`,
+  `in-progress` ou `done`;
+- vínculos (`supersedes`, `story`, `needs`, `specs`, `decisions`) apontando para
+  artefatos existentes. Referências a fontes `url` não são verificadas, e requisitos não
+  encontrados geram aviso, pois costumam viver num documento único.
+
+Execute `check` no CI de cada pull request; veja
+[`example/ci/cordel-check.yml`](../example/ci/cordel-check.yml) e
+[`example/pull_request_template.md`](../example/pull_request_template.md).
+
+### Identificadores sem colisão
+
+Duas pessoas podem criar `STORY-042` ao mesmo tempo em branches diferentes. O `check` no CI
+detecta o identificador duplicado no resultado do merge e bloqueia o segundo pull request,
+que deve renumerar o artefato. Quando o projeto usa um tracker como autoridade de
+necessidades ou stories, declare a fonte como `url` e reutilize o identificador do tracker
+em vez de numerar localmente.
+
 ## Política para times
 
 - Revise por pull request todo conhecimento que precisa evoluir com o código.
